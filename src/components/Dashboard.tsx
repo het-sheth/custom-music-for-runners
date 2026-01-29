@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Activity, Cpu, Zap } from 'lucide-react';
+import { Activity, Cpu, Zap, Database } from 'lucide-react';
 import { LiveSyncGraph } from './LiveSyncGraph';
 import { VibeRadar } from './VibeRadar';
 import { ResearchInsightPanel } from './ResearchInsightPanel';
@@ -19,7 +19,8 @@ export const Dashboard: React.FC = () => {
     isRunning,
     handleStart,
     handleStop,
-    runAnalysis
+    runAnalysis,
+    garminStats,
   } = useStrideSession();
 
   const runnerProfile = useStrideSyncStore((state) => state.runnerProfile);
@@ -64,6 +65,19 @@ export const Dashboard: React.FC = () => {
 
             {/* Status Indicators */}
             <div className="flex items-center gap-6">
+              {/* Garmin Data Badge */}
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-stride-energy/30 bg-stride-energy/10">
+                <Database className="w-4 h-4 text-stride-energy" />
+                <span className="text-stride-energy text-sm font-mono">
+                  Garmin Data
+                </span>
+                {garminStats && (
+                  <span className="text-stride-energy/70 text-xs font-mono">
+                    ({garminStats.totalActivities} runs)
+                  </span>
+                )}
+              </div>
+
               {/* AI Status */}
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-stride-accent" />
@@ -114,31 +128,57 @@ export const Dashboard: React.FC = () => {
             <LiveSyncGraph />
             <div className="grid grid-cols-2 gap-6">
               <VibeRadar />
-              {/* Additional Stats Panel */}
+              {/* Garmin Stats Panel */}
               <div className="bg-stride-darker/80 rounded-2xl border border-stride-accent/20 p-6 backdrop-blur-sm">
-                <h3 className="text-lg font-display font-bold text-white tracking-wider mb-4">
-                  PLOS ONE (2024) RESEARCH
+                <h3 className="text-lg font-display font-bold text-white tracking-wider mb-4 flex items-center gap-2">
+                  <Database className="w-5 h-5 text-stride-energy" />
+                  YOUR RUNNING STATS
                 </h3>
-                <div className="space-y-4">
-                  <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-accent/10">
-                    <p className="text-stride-energy text-xs font-mono uppercase mb-1">Key Finding #1</p>
-                    <p className="text-white/80 text-sm font-mono">
-                      Exact BPM-to-cadence matching reduces oxygen consumption by 5-7%
-                    </p>
+                {garminStats ? (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-accent/10">
+                        <p className="text-stride-accent-dim text-xs font-mono mb-1">Total Runs</p>
+                        <p className="text-white font-display font-bold text-xl">
+                          {garminStats.totalActivities}
+                        </p>
+                      </div>
+                      <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-accent/10">
+                        <p className="text-stride-accent-dim text-xs font-mono mb-1">Total Distance</p>
+                        <p className="text-white font-display font-bold text-xl">
+                          {garminStats.totalDistance.toFixed(1)} <span className="text-sm">km</span>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-energy/20">
+                      <p className="text-stride-energy text-xs font-mono uppercase mb-1">Avg Cadence</p>
+                      <p className="text-stride-energy font-display font-bold text-2xl">
+                        {garminStats.avgCadence} <span className="text-sm font-mono">SPM</span>
+                      </p>
+                      <p className="text-stride-accent-dim text-xs font-mono mt-1">
+                        Range: {garminStats.cadenceRange.min} - {garminStats.cadenceRange.max} SPM
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-pulse/20">
+                      <p className="text-stride-pulse text-xs font-mono uppercase mb-1">Heart Rate</p>
+                      <p className="text-stride-pulse font-display font-bold text-2xl">
+                        {garminStats.avgHR} <span className="text-sm font-mono">avg</span>
+                        <span className="text-lg mx-2">/</span>
+                        {garminStats.maxHR} <span className="text-sm font-mono">max</span>
+                      </p>
+                    </div>
+                    <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-accent/10">
+                      <p className="text-stride-accent-dim text-xs font-mono mb-1">Avg Pace</p>
+                      <p className="text-stride-accent font-display font-bold text-xl">
+                        {garminStats.avgPace}
+                      </p>
+                    </div>
                   </div>
-                  <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-accent/10">
-                    <p className="text-stride-energy text-xs font-mono uppercase mb-1">Key Finding #2</p>
-                    <p className="text-white/80 text-sm font-mono">
-                      Gradual 10% BPM increase triggers involuntary cadence boost
-                    </p>
+                ) : (
+                  <div className="text-center py-8 text-stride-accent-dim">
+                    <p className="font-mono">Loading Garmin data...</p>
                   </div>
-                  <div className="p-3 rounded-lg bg-stride-dark/50 border border-stride-accent/10">
-                    <p className="text-stride-energy text-xs font-mono uppercase mb-1">Key Finding #3</p>
-                    <p className="text-white/80 text-sm font-mono">
-                      Auditory-motor entrainment improves running economy at higher speeds
-                    </p>
-                  </div>
-                </div>
+                )}
               </div>
             </div>
           </div>

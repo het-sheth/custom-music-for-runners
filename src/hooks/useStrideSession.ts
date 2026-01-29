@@ -1,15 +1,18 @@
 /**
  * useStrideSession.ts
  * Main orchestration hook for StrideSync 2.1 sessions
- * Coordinates Garmin data, AI analysis, and music generation
+ * Uses real Garmin CSV data for realistic simulation
  */
 
 import { useEffect, useCallback, useRef } from 'react';
 import { useStrideSyncStore } from '../store/useStrideSyncStore';
-import { garminService } from '../services/GarminMockService';
+import { garminCSVService } from '../services/GarminCSVService';
 import { miniMaxCoach } from '../services/MiniMaxCoachService';
 import { musicGenerator } from '../services/MusicGeneratorService';
 import { DataPoint, LiveBiometrics } from '../types';
+
+// Import CSV data
+import activitiesCSV from '../data/activities.csv?raw';
 
 export function useStrideSession() {
   const {
@@ -19,8 +22,14 @@ export function useStrideSession() {
     coachDecision,
     currentBPM,
     liveData,
+    dataSource,
+    loadedWorkout,
+    playbackSpeed,
     startSession,
     stopSession,
+    setDataSource,
+    setLoadedWorkout,
+    setPlaybackSpeed,
     setRunnerProfile,
     updateBiometrics,
     setCoachDecision,
@@ -40,12 +49,39 @@ export function useStrideSession() {
   const recentDataRef = useRef<{ cadence: number; hr: number }[]>([]);
   const analysisIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const elapsedIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const isInitializedRef = useRef(false);
 
-  // Initialize with historical data
+  // Initialize with real Garmin CSV data
   useEffect(() => {
-    const profile = garminService.getHistoricalData();
-    setRunnerProfile(profile);
-  }, [setRunnerProfile]);
+    if (isInitializedRef.current) return;
+    isInitializedRef.current = true;
+
+    try {
+      // Parse the CSV data
+      const activities = garminCSVService.parseCSV(activitiesCSV);
+      console.log(`✅ Loaded ${activities.length} activities from your Garmin data`);
+
+      // Get stats and profile from real data
+      const stats = garminCSVService.getStats();
+      const profile = garminCSVService.getRunnerProfile();
+
+      if (profile) {
+        setRunnerProfile(profile);
+        setDataSource('file'); // Mark as using real file data
+        console.log('📊 Runner Profile:', profile);
+        console.log('📈 Stats:', stats);
+      }
+    } catch (error) {
+      console.error('Failed to load Garmin CSV:', error);
+      // Fallback to default profile
+      setRunnerProfile({
+        user: 'Runner',
+        avg_cadence: 170,
+        max_hr: 200,
+        threshold_pace: '6:00/km',
+      });
+    }
+  }, [setRunnerProfile, setDataSource]);
 
   // Handle biometric updates
   const handleBiometricsUpdate = useCallback((biometrics: LiveBiometrics) => {
@@ -138,8 +174,14 @@ export function useStrideSession() {
     startSession();
     recentDataRef.current = [];
 
-    // Subscribe to live biometrics
-    unsubscribeRef.current = garminService.getLiveStream(handleBiometricsUpdate);
+    // Re-initialize profile from CSV data
+    const profile = garminCSVService.getRunnerProfile();
+    if (profile) {
+      setRunnerProfile(profile);
+    }
+
+    // Start live stream based on real Garmin data patterns
+    unsubscribeRef.current = garminCSVService.startLiveStream(handleBiometricsUpdate);
 
     // Start elapsed time counter
     elapsedIntervalRef.current = setInterval(() => {
@@ -157,7 +199,7 @@ export function useStrideSession() {
       runAnalysis();
     }, 30000);
 
-  }, [startSession, reset, handleBiometricsUpdate, incrementElapsed, runAnalysis, updateBPMForTime]);
+  }, [startSession, reset, handleBiometricsUpdate, incrementElapsed, runAnalysis, updateBPMForTime, setRunnerProfile]);
 
   // Stop session
   const handleStop = useCallback(() => {
@@ -178,8 +220,23 @@ export function useStrideSession() {
       elapsedIntervalRef.current = null;
     }
 
-    garminService.reset();
+    garminCSVService.stopStream();
   }, [stopSession]);
+
+  // Update playback speed
+  const handleSetPlaybackSpeed = useCallback((speed: number) => {
+    setPlaybackSpeed(speed);
+  }, [setPlaybackSpeed]);
+
+  // Handle workout file loaded (for FIT/TCX files)
+  const handleWorkoutLoaded = useCallback(() => {
+    // CSV data is already loaded, this is a placeholder
+  }, []);
+
+  // Switch to mock data
+  const switchToMockData = useCallback(() => {
+    setDataSource('mock');
+  }, [setDataSource]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -203,8 +260,16 @@ export function useStrideSession() {
     coachDecision,
     currentBPM,
     liveData,
+    dataSource,
+    loadedWorkout,
+    playbackSpeed,
     handleStart,
     handleStop,
-    runAnalysis
+    runAnalysis,
+    handleWorkoutLoaded,
+    switchToMockData,
+    setPlaybackSpeed: handleSetPlaybackSpeed,
+    garminStats: garminCSVService.getStats(),
+    garminActivities: garminCSVService.getActivities(),
   };
 }
