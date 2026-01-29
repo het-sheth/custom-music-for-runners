@@ -22,26 +22,28 @@ const RESEARCH = {
   HR_THRESHOLD_INTERVAL: 0.85,
 };
 
+// API base URL - set this to your Vercel deployment URL
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || null;
+
 class MiniMaxService {
-  private apiKey: string | null = null;
+  private apiBaseUrl: string | null = API_BASE_URL;
   private thinkingLog: CoachLogEntry[] = [];
   private lastDecision: CoachDecision | null = null;
 
   constructor() {
-    // In production, this would come from environment
-    this.apiKey = null;
+    // API URL comes from environment or is set manually
   }
 
   /**
-   * Set API key for real MiniMax calls
+   * Set API base URL for backend calls
    */
-  setApiKey(key: string) {
-    this.apiKey = key;
+  setApiUrl(url: string) {
+    this.apiBaseUrl = url;
   }
 
   /**
    * Analyzes biometrics and determines optimal performance mode
-   * Uses interleaved thinking to explain reasoning
+   * Calls backend API if configured, otherwise uses local analysis
    */
   async analyzeAndDecide(
     profile: RunnerProfile,
@@ -49,6 +51,59 @@ class MiniMaxService {
     recentDataPoints: { cadence: number; hr: number }[]
   ): Promise<CoachDecision> {
     this.thinkingLog = [];
+
+    // Try backend API first if configured
+    if (this.apiBaseUrl) {
+      try {
+        const response = await fetch(`${this.apiBaseUrl}/api/coach`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            cadence: currentBiometrics.cadence,
+            heartRate: currentBiometrics.heartRate,
+            avgCadence: profile.avgCadence,
+            maxHR: profile.maxHR,
+            recentData: recentDataPoints,
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+
+          // Convert API response to CoachDecision
+          const decision: CoachDecision = {
+            mode: data.mode,
+            reasoning: data.reasoning,
+            bpmStart: data.bpmStart,
+            bpmPeak: data.bpmPeak,
+            progressionCurve: 'linear',
+            researchCitation: 'PLOS One (2024)',
+            confidence: data.confidence,
+            timestamp: new Date(),
+          };
+
+          // Update thinking log from API
+          if (data.thinkingLog) {
+            data.thinkingLog.forEach((log: string) => {
+              const match = log.match(/\[(\w+)\]\s*(.*)/);
+              if (match) {
+                this.addThinking(
+                  match[1].toLowerCase() as CoachLogEntry['category'],
+                  match[2]
+                );
+              }
+            });
+          }
+
+          this.lastDecision = decision;
+          return decision;
+        }
+      } catch (error) {
+        console.warn('Backend API unavailable, using local analysis:', error);
+      }
+    }
+
+    // Fallback to local analysis
 
     // Step 1: Analyze current state
     this.addThinking('analysis',
