@@ -1,11 +1,10 @@
 import { create } from 'zustand';
-import { MusicPreferences, OnboardingState, Genre, Mood } from '../types';
+import { MusicPreferences, OnboardingState } from '../types';
 
 interface PreferencesState {
   musicPreferences: MusicPreferences;
   onboarding: OnboardingState;
 
-  // Actions
   setMusicPreferences: (prefs: Partial<MusicPreferences>) => void;
   resetMusicPreferences: () => void;
   completeOnboarding: () => void;
@@ -64,7 +63,6 @@ export const usePreferencesStore = create<PreferencesState>((set) => ({
   },
 }));
 
-// Selector hooks
 export const useMusicPreferences = () =>
   usePreferencesStore((state) => state.musicPreferences);
 export const useOnboarding = () =>

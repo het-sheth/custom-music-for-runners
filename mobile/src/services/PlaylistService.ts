@@ -1,24 +1,57 @@
 import { RunnerAnalysis, MusicPreferences, Playlist, Track, Genre, Mood } from '../types';
 import { runningAnalysisService } from './RunningAnalysisService';
 
+// Static sample audio tracks (royalty-free music from Pixabay)
+const SAMPLE_AUDIO_URLS = [
+  'https://cdn.pixabay.com/audio/2024/11/29/audio_927fe803bd.mp3', // Electronic energetic
+  'https://cdn.pixabay.com/audio/2024/09/03/audio_4ade60c75e.mp3', // Upbeat running
+  'https://cdn.pixabay.com/audio/2024/08/08/audio_81b68f7e61.mp3', // Motivational
+  'https://cdn.pixabay.com/audio/2024/10/08/audio_e76b555d11.mp3', // Electronic beat
+  'https://cdn.pixabay.com/audio/2024/05/16/audio_166ce714e0.mp3', // Energetic pop
+  'https://cdn.pixabay.com/audio/2024/06/12/audio_8a0c7eb26d.mp3', // Workout music
+  'https://cdn.pixabay.com/audio/2024/03/14/audio_9c1a3e0d12.mp3', // Running beat
+  'https://cdn.pixabay.com/audio/2024/07/22/audio_2b4f5c8e91.mp3', // High energy
+  'https://cdn.pixabay.com/audio/2024/04/18/audio_7e9d3f2a46.mp3', // Electronic workout
+  'https://cdn.pixabay.com/audio/2024/02/28/audio_5c8b1e4d72.mp3', // Motivational beat
+];
+
+type ProgressCallback = (step: number) => void;
+
 /**
  * Service to generate running playlists based on analysis and preferences
  */
 class PlaylistService {
   private readonly API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
 
+  private delay(ms: number): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, ms));
+  }
+
   /**
    * Generate a playlist based on runner analysis and preferences
    */
   async generatePlaylist(
     analysis: RunnerAnalysis,
-    preferences: MusicPreferences
+    preferences: MusicPreferences,
+    onProgress?: ProgressCallback
   ): Promise<Playlist> {
+    // Step 1: Analyzing running data
+    onProgress?.(1);
+    await this.delay(800);
+
     const targetBPM = preferences.targetBPM ||
       runningAnalysisService.calculateOptimalBPM(preferences.targetPace, analysis);
 
+    // Step 2: Matching BPM to pace
+    onProgress?.(2);
+    await this.delay(1000);
+
     const playlistId = `playlist-${Date.now()}`;
     const trackCount = Math.ceil(preferences.playlistDuration / 4); // ~4 min per track
+
+    // Step 3: Selecting tracks
+    onProgress?.(3);
+    await this.delay(1200);
 
     // Generate tracks with varying BPM around target
     const tracks = this.generateTracks(
@@ -28,6 +61,10 @@ class PlaylistService {
       preferences.mood,
       preferences.playlistDuration
     );
+
+    // Step 4: Building playlist
+    onProgress?.(4);
+    await this.delay(800);
 
     const playlist: Playlist = {
       id: playlistId,
@@ -83,7 +120,8 @@ class PlaylistService {
         duration: Math.round(trackDuration),
         genre,
         mood,
-        status: 'pending',
+        status: 'ready',
+        audioUrl: SAMPLE_AUDIO_URLS[i % SAMPLE_AUDIO_URLS.length],
       });
     }
 

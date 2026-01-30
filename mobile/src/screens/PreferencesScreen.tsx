@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,16 +7,27 @@ import {
   SafeAreaView,
   TextInput,
   Alert,
+  TouchableOpacity,
+  Animated,
+  Easing,
 } from 'react-native';
+import { Audio } from 'expo-av';
 import { useNavigation } from '@react-navigation/native';
 import { colors, typography, spacing, borderRadius } from '../theme';
 import { usePreferencesStore, useMusicPreferences } from '../store/usePreferencesStore';
-import { usePlaylistStore, useIsGenerating, useCurrentPlaylist } from '../store/usePlaylistStore';
+import { usePlaylistStore, useIsGenerating, useCurrentPlaylist, useGenerationStep } from '../store/usePlaylistStore';
 import { useAnalysis } from '../store/useAnalysisStore';
-import { Genre, Mood } from '../types';
+import { Genre, Mood, Track } from '../types';
 import Button from '../components/common/Button';
 import Chip from '../components/common/Chip';
 import Card from '../components/common/Card';
+
+const GENERATION_STEPS = [
+  { id: 1, label: 'Analyzing your running data...' },
+  { id: 2, label: 'Matching BPM to your pace...' },
+  { id: 3, label: 'Selecting tracks...' },
+  { id: 4, label: 'Building your playlist...' },
+];
 
 const GENRES: { value: Genre; label: string; emoji: string }[] = [
   { value: 'electronic', label: 'Electronic', emoji: '🎧' },
@@ -43,12 +54,93 @@ export default function PreferencesScreen() {
   const { setMusicPreferences } = usePreferencesStore();
   const { generatePlaylist, setCurrentPlaylist } = usePlaylistStore();
   const isGenerating = useIsGenerating();
+  const generationStep = useGenerationStep();
   const currentPlaylist = useCurrentPlaylist();
   const analysis = useAnalysis();
 
   const [targetPace, setTargetPace] = useState(
     analysis?.avgPace || musicPreferences.targetPace
   );
+
+  // Audio playback state
+  const [sound, setSound] = useState<Audio.Sound | null>(null);
+  const [playingTrackId, setPlayingTrackId] = useState<string | null>(null);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+
+  // Animation for loading spinner
+  const spinValue = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    if (isGenerating) {
+      Animated.loop(
+        Animated.timing(spinValue, {
+          toValue: 1,
+          duration: 1000,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        })
+      ).start();
+    } else {
+      spinValue.setValue(0);
+    }
+  }, [isGenerating]);
+
+  const spin = spinValue.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '360deg'],
+  });
+
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      if (sound) {
+        sound.unloadAsync();
+      }
+    };
+  }, [sound]);
+
+  const playTrack = async (track: Track) => {
+    try {
+      // Stop current playing track
+      if (sound) {
+        await sound.stopAsync();
+        await sound.unloadAsync();
+      }
+
+      if (playingTrackId === track.id) {
+        // Toggle off if same track
+        setPlayingTrackId(null);
+        setSound(null);
+        return;
+      }
+
+      if (!track.audioUrl) {
+        Alert.alert('Error', 'No audio available for this track');
+        return;
+      }
+
+      setIsLoadingAudio(true);
+      const { sound: newSound } = await Audio.Sound.createAsync(
+        { uri: track.audioUrl },
+        { shouldPlay: true }
+      );
+
+      setSound(newSound);
+      setPlayingTrackId(track.id);
+      setIsLoadingAudio(false);
+
+      // Handle playback finish
+      newSound.setOnPlaybackStatusUpdate((status) => {
+        if (status.isLoaded && status.didJustFinish) {
+          setPlayingTrackId(null);
+        }
+      });
+    } catch (error) {
+      console.error('Error playing audio:', error);
+      setIsLoadingAudio(false);
+      Alert.alert('Error', 'Failed to play audio');
+    }
+  };
 
   const toggleGenre = (genre: Genre) => {
     const current = musicPreferences.genres;
@@ -84,6 +176,54 @@ export default function PreferencesScreen() {
       targetPace,
     });
   };
+
+  // Show generating/loading screen
+  if (isGenerating) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.generatingContainer}>
+          <Animated.View style={[styles.spinnerContainer, { transform: [{ rotate: spin }] }]}>
+            <Text style={styles.spinnerEmoji}>🎵</Text>
+          </Animated.View>
+          <Text style={styles.generatingTitle}>Creating Your Playlist</Text>
+          <Text style={styles.generatingSubtitle}>
+            Optimizing for {targetPace}/km pace
+          </Text>
+
+          <View style={styles.stepsContainer}>
+            {GENERATION_STEPS.map((step) => {
+              const isComplete = generationStep > step.id;
+              const isCurrent = generationStep === step.id;
+              return (
+                <View key={step.id} style={styles.stepRow}>
+                  <View style={[
+                    styles.stepIndicator,
+                    isComplete && styles.stepComplete,
+                    isCurrent && styles.stepCurrent,
+                  ]}>
+                    {isComplete ? (
+                      <Text style={styles.stepCheckmark}>✓</Text>
+                    ) : isCurrent ? (
+                      <View style={styles.stepDot} />
+                    ) : (
+                      <Text style={styles.stepNumber}>{step.id}</Text>
+                    )}
+                  </View>
+                  <Text style={[
+                    styles.stepLabel,
+                    isComplete && styles.stepLabelComplete,
+                    isCurrent && styles.stepLabelCurrent,
+                  ]}>
+                    {step.label}
+                  </Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   // Show playlist result if generated
   if (currentPlaylist) {
@@ -122,17 +262,40 @@ export default function PreferencesScreen() {
 
           <Text style={styles.sectionTitle}>Tracks</Text>
           {currentPlaylist.tracks.map((track, index) => (
-            <Card key={track.id} style={styles.trackCard}>
+            <Card key={track.id} style={playingTrackId === track.id ?
+              { ...styles.trackCard, ...styles.trackCardPlaying } :
+              styles.trackCard
+            }>
               <View style={styles.trackRow}>
-                <View style={styles.trackNumber}>
-                  <Text style={styles.trackNumberText}>{index + 1}</Text>
-                </View>
+                <TouchableOpacity
+                  style={[
+                    styles.playButton,
+                    playingTrackId === track.id && styles.playButtonPlaying,
+                  ]}
+                  onPress={() => playTrack(track)}
+                  disabled={isLoadingAudio}
+                >
+                  <Text style={styles.playButtonText}>
+                    {isLoadingAudio && playingTrackId === null ? '...' :
+                     playingTrackId === track.id ? '⏸' : '▶'}
+                  </Text>
+                </TouchableOpacity>
                 <View style={styles.trackInfo}>
-                  <Text style={styles.trackTitle}>{track.title}</Text>
+                  <Text style={[
+                    styles.trackTitle,
+                    playingTrackId === track.id && styles.trackTitlePlaying,
+                  ]}>
+                    {track.title}
+                  </Text>
                   <Text style={styles.trackMeta}>
                     {track.bpm} BPM · {Math.round(track.duration / 60)} min · {track.genre}
                   </Text>
                 </View>
+                {playingTrackId === track.id && (
+                  <View style={styles.nowPlayingBadge}>
+                    <Text style={styles.nowPlayingText}>Playing</Text>
+                  </View>
+                )}
               </View>
             </Card>
           ))}
@@ -264,6 +427,85 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: spacing.lg,
+  },
+  // Generating screen styles
+  generatingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  spinnerContainer: {
+    marginBottom: spacing.xl,
+  },
+  spinnerEmoji: {
+    fontSize: 64,
+  },
+  generatingTitle: {
+    fontFamily: typography.fontFamily.bold,
+    fontSize: typography.fontSize['2xl'],
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
+  generatingSubtitle: {
+    fontFamily: typography.fontFamily.regular,
+    fontSize: typography.fontSize.md,
+    color: colors.textSecondary,
+    marginBottom: spacing['2xl'],
+  },
+  stepsContainer: {
+    width: '100%',
+    maxWidth: 300,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: spacing.lg,
+  },
+  stepIndicator: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.md,
+  },
+  stepComplete: {
+    backgroundColor: colors.success,
+  },
+  stepCurrent: {
+    backgroundColor: colors.primary,
+  },
+  stepCheckmark: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: 'bold',
+  },
+  stepDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FFFFFF',
+  },
+  stepNumber: {
+    fontFamily: typography.fontFamily.medium,
+    fontSize: typography.fontSize.sm,
+    color: colors.textMuted,
+  },
+  stepLabel: {
+    fontFamily: typography.fontFamily.regular,
+    fontSize: typography.fontSize.md,
+    color: colors.textMuted,
+    flex: 1,
+  },
+  stepLabelComplete: {
+    color: colors.textSecondary,
+    textDecorationLine: 'line-through',
+  },
+  stepLabelCurrent: {
+    fontFamily: typography.fontFamily.medium,
+    color: colors.textPrimary,
   },
   header: {
     marginBottom: spacing.xl,
@@ -403,23 +645,29 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
     padding: spacing.md,
   },
+  trackCardPlaying: {
+    borderColor: colors.primary,
+    borderWidth: 2,
+  },
   trackRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  trackNumber: {
-    width: 32,
-    height: 32,
-    borderRadius: borderRadius.full,
-    backgroundColor: colors.surface,
+  playButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
   },
-  trackNumberText: {
-    fontFamily: typography.fontFamily.semiBold,
-    fontSize: typography.fontSize.sm,
-    color: colors.textSecondary,
+  playButtonPlaying: {
+    backgroundColor: colors.primaryDark,
+  },
+  playButtonText: {
+    color: '#FFFFFF',
+    fontSize: 18,
   },
   trackInfo: {
     flex: 1,
@@ -429,11 +677,25 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.md,
     color: colors.textPrimary,
   },
+  trackTitlePlaying: {
+    color: colors.primary,
+  },
   trackMeta: {
     fontFamily: typography.fontFamily.regular,
     fontSize: typography.fontSize.sm,
     color: colors.textSecondary,
     marginTop: 2,
+  },
+  nowPlayingBadge: {
+    backgroundColor: colors.primary + '20',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: borderRadius.md,
+  },
+  nowPlayingText: {
+    fontFamily: typography.fontFamily.medium,
+    fontSize: typography.fontSize.xs,
+    color: colors.primary,
   },
   buttonRow: {
     flexDirection: 'row',

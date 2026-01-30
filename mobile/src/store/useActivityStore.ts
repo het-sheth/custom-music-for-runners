@@ -7,7 +7,6 @@ interface ActivityState {
   isLoading: boolean;
   error: string | null;
 
-  // Actions
   importActivities: (csvContent: string) => void;
   clearActivities: () => void;
   getRecentActivities: (count: number) => Activity[];
@@ -40,7 +39,6 @@ export const useActivityStore = create<ActivityState>((set, get) => ({
   },
 }));
 
-// Selector hooks
 export const useActivities = () => useActivityStore((state) => state.activities);
 export const useIsLoadingActivities = () => useActivityStore((state) => state.isLoading);
 export const useActivityError = () => useActivityStore((state) => state.error);
