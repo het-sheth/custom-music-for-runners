@@ -10,15 +10,22 @@ import {
   LiveBiometrics,
   CoachDecision,
   DataPoint,
-  PerformanceMode,
   PerformanceConstitution
 } from '../types';
+import { ParsedWorkout } from '../services/GarminFileService';
+
+export type DataSourceType = 'mock' | 'file';
 
 interface StrideSyncState {
   // Session state
   isRunning: boolean;
   sessionStartTime: number | null;
   elapsedSeconds: number;
+
+  // Data source
+  dataSource: DataSourceType;
+  loadedWorkout: ParsedWorkout | null;
+  playbackSpeed: number;
 
   // Runner data
   runnerProfile: RunnerProfile | null;
@@ -45,6 +52,9 @@ interface StrideSyncState {
   // Actions
   startSession: () => void;
   stopSession: () => void;
+  setDataSource: (source: DataSourceType) => void;
+  setLoadedWorkout: (workout: ParsedWorkout | null) => void;
+  setPlaybackSpeed: (speed: number) => void;
   setRunnerProfile: (profile: RunnerProfile) => void;
   updateBiometrics: (biometrics: LiveBiometrics) => void;
   setCoachDecision: (decision: CoachDecision) => void;
@@ -64,6 +74,9 @@ const initialState = {
   isRunning: false,
   sessionStartTime: null,
   elapsedSeconds: 0,
+  dataSource: 'mock' as DataSourceType,
+  loadedWorkout: null as ParsedWorkout | null,
+  playbackSpeed: 1,
   runnerProfile: null,
   currentBiometrics: null,
   coachDecision: null,
@@ -91,6 +104,12 @@ export const useStrideSyncStore = create<StrideSyncState>((set, get) => ({
   stopSession: () => set({
     isRunning: false
   }),
+
+  setDataSource: (source) => set({ dataSource: source }),
+
+  setLoadedWorkout: (workout) => set({ loadedWorkout: workout }),
+
+  setPlaybackSpeed: (speed) => set({ playbackSpeed: speed }),
 
   setRunnerProfile: (profile) => set({ runnerProfile: profile }),
 
@@ -136,3 +155,6 @@ export const useCoachDecision = () => useStrideSyncStore((state) => state.coachD
 export const useThinkingLog = () => useStrideSyncStore((state) => state.thinkingLog);
 export const useSyncScore = () => useStrideSyncStore((state) => state.syncScore);
 export const useCurrentBPM = () => useStrideSyncStore((state) => state.currentBPM);
+export const useDataSource = () => useStrideSyncStore((state) => state.dataSource);
+export const useLoadedWorkout = () => useStrideSyncStore((state) => state.loadedWorkout);
+export const usePlaybackSpeed = () => useStrideSyncStore((state) => state.playbackSpeed);

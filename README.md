@@ -1,149 +1,297 @@
 # StrideSync 2.1
 
-**Bio-Responsive Running Application with AI-Powered Music Generation**
+**Bio-Responsive Running App with AI-Powered Music Generation**
 
-A cutting-edge running companion that uses MiniMax M2.1 AI to analyze your biometrics and generate performance-optimizing music in real-time, based on research from the PLOS One (2024) Auditory-Motor Synchronization study.
+An app that analyzes your running biometrics in real-time and generates music optimized for your performance, based on PLOS One (2024) Auditory-Motor Synchronization research.
 
-## Features
-
-### Core Functionality
-
-- **AI Performance Coach**: Uses MiniMax M2.1 with Interleaved Thinking to analyze runner biometrics and determine optimal performance modes
-- **Two Performance Modes**:
-  - **ENDURANCE MODE**: Steady-state BPM matching current cadence to reduce oxygen consumption by 5-7%
-  - **INTERVAL MODE**: Progressive BPM structure (100% → 110% cadence boost) for speed training
-
-### Data Infrastructure
-
-- **GarminMockService**: Simulates Garmin Connect API with:
-  - `getHistoricalData()`: Returns runner profile with avg cadence, max HR, threshold pace
-  - `getLiveStream()`: Real-time biometric streaming (cadence, HR) every second
-
-### Live UI & Visualization
-
-- **Live Sync Graph**: Dual-axis real-time chart (Recharts)
-  - Y-Axis 1: Live Cadence (SPM)
-  - Y-Axis 2: Generated Music BPM
-  - X-Axis: Time (Seconds)
-
-- **Vibe Radar**: 3D visualization (@react-three/fiber)
-  - Pulsing core synchronized with Music BPM
-  - Dynamic colors based on sync score
-
-- **Research Insight Panel**:
-  - Displays MiniMax M2.1 thinking process
-  - Shows reasoning for BPM decisions
-  - Cites PLOS One (2024) research
-
-### Music Generation (Stub)
-
-- **MusicGeneratorService**: Interfaces with MiniMax Music-2.5 API
-- **Performance Constitution** includes:
-  - BPM_START, BPM_PEAK
-  - GENRE (e.g., "High-Impact Cinematic")
-  - ENERGY_PROFILE, DURATION, EMOTIONAL_ARC
-
-## Tech Stack
-
-- **React 18** + **TypeScript**
-- **Vite** for build tooling
-- **Tailwind CSS** for styling
-- **Recharts** for data visualization
-- **@react-three/fiber** for 3D graphics
-- **Zustand** for state management
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- npm or yarn
-
-### Installation
-
-```bash
-# Install dependencies
-npm install
-
-# Copy environment file
-cp .env.example .env
-
-# Add your MiniMax API keys to .env
-```
-
-### Development
-
-```bash
-npm run dev
-```
-
-The app will open at http://localhost:3000
-
-### Build
-
-```bash
-npm run build
-```
+---
 
 ## Project Structure
 
 ```
-src/
-├── components/
-│   ├── Dashboard.tsx          # Main command center layout
-│   ├── LiveSyncGraph.tsx      # Real-time cadence vs BPM chart
-│   ├── VibeRadar.tsx          # 3D BPM visualization
-│   ├── ResearchInsightPanel.tsx # AI thinking display
-│   ├── BiometricPanel.tsx     # Live metrics display
-│   └── ControlPanel.tsx       # Session controls
-├── services/
-│   ├── GarminMockService.ts   # Mock Garmin Connect API
-│   ├── MiniMaxCoachService.ts # AI performance coach
-│   └── MusicGeneratorService.ts # Music-2.5 API stub
-├── store/
-│   └── useStrideSyncStore.ts  # Zustand state management
-├── hooks/
-│   └── useStrideSession.ts    # Session orchestration hook
-├── types/
-│   └── index.ts               # TypeScript interfaces
-└── App.tsx                    # Root component
+stridesync/
+│
+├── mobile/                    # React Native (Expo) Mobile App
+│   ├── src/
+│   │   ├── components/        # UI Components
+│   │   │   ├── MetricCard.tsx       # Displays metrics with haptic feedback
+│   │   │   ├── PerformanceGraph.tsx # Real-time cadence vs BPM chart
+│   │   │   ├── CoachPanel.tsx       # AI reasoning display
+│   │   │   └── SessionButton.tsx    # Start/Stop button
+│   │   ├── screens/
+│   │   │   └── HomeScreen.tsx       # Main dashboard
+│   │   ├── services/
+│   │   │   ├── GarminMockService.ts # Simulates biometric data
+│   │   │   └── MiniMaxService.ts    # AI coach (calls backend API)
+│   │   ├── store/
+│   │   │   └── useStrideSyncStore.ts # Zustand state management
+│   │   ├── hooks/
+│   │   │   └── useStrideSession.ts  # Session orchestration
+│   │   ├── theme/
+│   │   │   └── index.ts             # Design system (colors, fonts)
+│   │   └── types/
+│   │       └── index.ts             # TypeScript interfaces
+│   ├── assets/fonts/          # Inter & SpaceMono fonts
+│   ├── App.tsx                # Entry point
+│   ├── app.json               # Expo configuration
+│   └── package.json
+│
+├── api/                       # Vercel Serverless Backend
+│   ├── coach.ts               # POST /api/coach - AI performance analysis
+│   ├── music.ts               # POST /api/music - Music generation
+│   └── health.ts              # GET /api/health - Health check
+│
+├── src/                       # Web App (Vite + React) - Optional
+│   └── ...                    # Same features as mobile, for browser
+│
+├── vercel.json                # Vercel deployment config
+├── .env.example               # Environment variables template
+└── package.json               # Root dependencies
 ```
 
-## Research Background
+---
 
-Based on the **PLOS One (2024)** study on Auditory-Motor Synchronization:
+## How It Works
 
-1. **Exact BPM Matching**: Synchronizing music tempo to running cadence reduces oxygen consumption by 5-7% through enhanced neuromuscular efficiency
+1. **Biometric Input**: App receives cadence (steps/min) and heart rate data
+2. **AI Analysis**: MiniMax M2.1 analyzes data using PLOS One research
+3. **Mode Selection**:
+   - **ENDURANCE**: HR < 75% max → Match music BPM to cadence (5-7% O2 reduction)
+   - **INTERVAL**: HR ≥ 75% max → Progressive BPM increase to 110% (motor entrainment)
+4. **Music Generation**: MiniMax Music-2.5 creates tempo-matched tracks
 
-2. **Cadence Boost Strategy**: Gradual tempo increase of 5-10% above natural cadence triggers involuntary motor synchronization, improving running economy at higher speeds
+---
 
-3. **HR-Based Mode Selection**:
-   - < 75% max HR → ENDURANCE mode (steady BPM)
-   - > 75% max HR → INTERVAL mode (progressive BPM)
+## Quick Start
 
-## API Integration
+### 1. Clone & Install
 
-### MiniMax M2.1 (text_generation_v2)
+```bash
+git clone https://github.com/het-sheth/custom-music-for-runners.git
+cd custom-music-for-runners
 
-Used as a "Digital Performance Coach" with Interleaved Thinking to:
-- Analyze runner biometrics
-- Apply research guidelines
-- Make evidence-based decisions
+# Install root dependencies (for serverless API)
+npm install
 
-### MiniMax Music-2.5
-
-Receives "Performance Constitution" to generate:
-- BPM-accurate running tracks
-- Genre-specific instrumentation
-- Energy-profiled audio
-
-## Environment Variables
-
-```env
-VITE_MINIMAX_API_KEY=your_m2.1_api_key
-VITE_MINIMAX_MUSIC_API_KEY=your_music_api_key
+# Install mobile app dependencies
+cd mobile
+npm install
+cd ..
 ```
+
+### 2. Run Mobile App (No API keys needed for demo)
+
+```bash
+cd mobile
+npx expo start
+```
+
+Scan QR code with **Expo Go** app on your phone. The app works with simulated data out of the box.
+
+---
+
+## API Keys Setup
+
+### MiniMax API (Optional - for real AI features)
+
+| API | Purpose | Free Tier | Pricing |
+|-----|---------|-----------|---------|
+| **MiniMax Text (M2.1)** | AI performance coach | 10,000 credits/month | ~$0.004/request |
+| **MiniMax Music** | Music generation | 10,000 credits/month | ~$0.035/generation |
+
+**Get API Keys:**
+1. Go to [platform.minimax.io](https://platform.minimax.io)
+2. Sign up (free)
+3. Navigate to API Keys section
+4. Create keys for Text and Music APIs
+
+**Yes, MiniMax has a FREE tier** with 10,000 credits/month - enough for testing!
+
+---
+
+## Deploy Backend to Vercel
+
+### Step 1: Install Vercel CLI
+
+```bash
+npm install -g vercel
+```
+
+### Step 2: Deploy
+
+```bash
+cd custom-music-for-runners
+vercel
+```
+
+Follow prompts. You'll get a URL like: `https://stridesync-xyz.vercel.app`
+
+### Step 3: Set Environment Variables
+
+**Option A: Vercel Dashboard**
+1. Go to [vercel.com/dashboard](https://vercel.com/dashboard)
+2. Select your project → Settings → Environment Variables
+3. Add:
+   - `MINIMAX_API_KEY` = your MiniMax Text API key
+   - `MINIMAX_MUSIC_API_KEY` = your MiniMax Music API key
+
+**Option B: CLI**
+```bash
+vercel env add MINIMAX_API_KEY production
+vercel env add MINIMAX_MUSIC_API_KEY production
+```
+
+### Step 4: Redeploy with env vars
+
+```bash
+vercel --prod
+```
+
+---
+
+## Connect Mobile App to Backend
+
+### Create `.env` in mobile folder:
+
+```bash
+cd mobile
+echo "EXPO_PUBLIC_API_URL=https://your-vercel-url.vercel.app" > .env
+```
+
+### Restart Expo:
+
+```bash
+npx expo start --clear
+```
+
+---
+
+## Test the API
+
+### Health Check
+```bash
+curl https://your-vercel-url.vercel.app/api/health
+```
+
+### Test Coach Endpoint
+```bash
+curl -X POST https://your-vercel-url.vercel.app/api/coach \
+  -H "Content-Type: application/json" \
+  -d '{
+    "cadence": 168,
+    "heartRate": 145,
+    "avgCadence": 168,
+    "maxHR": 185,
+    "recentData": []
+  }'
+```
+
+### Test Music Endpoint
+```bash
+curl -X POST https://your-vercel-url.vercel.app/api/music \
+  -H "Content-Type: application/json" \
+  -d '{
+    "bpmStart": 168,
+    "bpmPeak": 185,
+    "genre": "electronic-drive",
+    "energyProfile": "building",
+    "durationSeconds": 240
+  }'
+```
+
+---
+
+## Environment Variables Reference
+
+### Backend (Vercel)
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `MINIMAX_API_KEY` | No* | MiniMax Text API for AI coach |
+| `MINIMAX_MUSIC_API_KEY` | No* | MiniMax Music API for generation |
+
+*App works without these (uses local analysis)
+
+### Mobile App
+
+| Variable | Required | Description |
+|----------|----------|-------------|
+| `EXPO_PUBLIC_API_URL` | No | Your Vercel backend URL |
+
+---
+
+## Running Without API Keys
+
+The app is designed to work **without API keys**:
+
+- **Mobile App**: Uses simulated Garmin data and local AI analysis
+- **Backend**: Falls back to local analysis if MiniMax unavailable
+- **Demo Mode**: Full functionality with mock data
+
+This means you can demo the app immediately without any setup!
+
+---
+
+## Available Music Genres
+
+| Genre Key | Style |
+|-----------|-------|
+| `high-impact-cinematic` | Epic orchestral + electronic |
+| `electronic-drive` | High-energy EDM |
+| `motivational-rock` | Power rock anthems |
+| `ambient-endurance` | Steady atmospheric beats |
+| `hip-hop-energy` | Rhythmic hip-hop |
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Mobile | React Native, Expo, TypeScript |
+| State | Zustand |
+| Charts | react-native-svg |
+| Haptics | expo-haptics |
+| Backend | Vercel Serverless Functions |
+| AI | MiniMax M2.1 (Text), MiniMax Music-2.5 |
+
+---
+
+## Research Basis
+
+Based on **PLOS One (2024)** Auditory-Motor Synchronization study:
+
+1. **Exact BPM Matching**: Reduces oxygen consumption 5-7%
+2. **Cadence Boost**: 10% tempo increase triggers involuntary motor sync
+3. **HR-Based Switching**: <75% max HR → endurance, ≥75% → interval
+
+---
+
+## Troubleshooting
+
+### "Network request failed" on mobile
+- Check if backend is deployed: `curl your-url.vercel.app/api/health`
+- Verify `EXPO_PUBLIC_API_URL` in `.env`
+- Restart Expo with `--clear` flag
+
+### API returns mock data
+- API keys not set in Vercel
+- Check Vercel logs: `vercel logs`
+
+### Fonts not loading
+- Run `npx expo start --clear` to clear cache
+
+---
 
 ## License
 
 MIT
+
+---
+
+## Links
+
+- **GitHub**: https://github.com/het-sheth/custom-music-for-runners
+- **MiniMax API**: https://platform.minimax.io
+- **Expo**: https://expo.dev
+- **Vercel**: https://vercel.com

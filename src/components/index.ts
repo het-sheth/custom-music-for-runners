@@ -8,3 +8,4 @@ export { VibeRadar } from './VibeRadar';
 export { ResearchInsightPanel } from './ResearchInsightPanel';
 export { BiometricPanel } from './BiometricPanel';
 export { ControlPanel } from './ControlPanel';
+export { FileUpload } from './FileUpload';
