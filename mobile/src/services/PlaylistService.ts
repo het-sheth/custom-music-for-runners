@@ -1,18 +1,18 @@
 import { RunnerAnalysis, MusicPreferences, Playlist, Track, Genre, Mood } from '../types';
 import { runningAnalysisService } from './RunningAnalysisService';
 
-// Static sample audio tracks (royalty-free music from Pixabay)
+// Static sample audio tracks (SoundHelix - free sample music for testing)
 const SAMPLE_AUDIO_URLS = [
-  'https://cdn.pixabay.com/audio/2024/11/29/audio_927fe803bd.mp3', // Electronic energetic
-  'https://cdn.pixabay.com/audio/2024/09/03/audio_4ade60c75e.mp3', // Upbeat running
-  'https://cdn.pixabay.com/audio/2024/08/08/audio_81b68f7e61.mp3', // Motivational
-  'https://cdn.pixabay.com/audio/2024/10/08/audio_e76b555d11.mp3', // Electronic beat
-  'https://cdn.pixabay.com/audio/2024/05/16/audio_166ce714e0.mp3', // Energetic pop
-  'https://cdn.pixabay.com/audio/2024/06/12/audio_8a0c7eb26d.mp3', // Workout music
-  'https://cdn.pixabay.com/audio/2024/03/14/audio_9c1a3e0d12.mp3', // Running beat
-  'https://cdn.pixabay.com/audio/2024/07/22/audio_2b4f5c8e91.mp3', // High energy
-  'https://cdn.pixabay.com/audio/2024/04/18/audio_7e9d3f2a46.mp3', // Electronic workout
-  'https://cdn.pixabay.com/audio/2024/02/28/audio_5c8b1e4d72.mp3', // Motivational beat
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-9.mp3',
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-10.mp3',
 ];
 
 type ProgressCallback = (step: number) => void;
