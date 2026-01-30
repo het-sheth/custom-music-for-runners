@@ -1,6 +1,6 @@
 /**
- * StrideSync 2.1 - React Native (Expo) Application
- * Athletic-Performance Design System
+ * StrideSync - Pre-Run Playlist Generator
+ * Strava-Inspired Design System
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -10,8 +10,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import * as Font from 'expo-font';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-import { HomeScreen } from './src/screens/HomeScreen';
-import { colors, typography } from './src/theme';
+import AppNavigator from './src/navigation/AppNavigator';
+import { colors } from './src/theme';
 
 // Prevent auto-hide of splash screen
 SplashScreen.preventAutoHideAsync();
@@ -60,7 +60,7 @@ export default function App() {
   if (!appIsReady) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.loadingText}>STRIDESYNC</Text>
       </View>
     );
@@ -68,8 +68,8 @@ export default function App() {
 
   return (
     <GestureHandlerRootView style={styles.container} onLayout={onLayoutRootView}>
-      <StatusBar style="light" backgroundColor={colors.background} />
-      <HomeScreen />
+      <StatusBar style="dark" backgroundColor={colors.background} />
+      <AppNavigator />
     </GestureHandlerRootView>
   );
 }
@@ -86,7 +86,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   loadingText: {
-    color: colors.textPrimary,
+    color: colors.primary,
     fontSize: 24,
     fontWeight: 'bold',
     letterSpacing: 3,

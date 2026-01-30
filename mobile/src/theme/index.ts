@@ -1,41 +1,48 @@
 /**
- * Athletic-Performance Design System
- * High-contrast, minimalist aesthetic for sports tech
+ * Strava-Inspired Design System
+ * Clean, light theme with orange accents
  */
 
 export const colors = {
-  // Core palette
-  background: '#000000',
-  surface: '#0A0A0A',
-  surfaceElevated: '#141414',
+  // Core palette - Strava-inspired light theme
+  background: '#FFFFFF',
+  surface: '#F7F7F7',
+  surfaceElevated: '#FFFFFF',
+
+  // Primary accent - Strava orange
+  primary: '#FC4C02',
+  primaryLight: '#FF6B35',
+  primaryDark: '#E04000',
 
   // Borders
   border: '#E5E5E5',
-  borderSubtle: '#333333',
+  borderSubtle: '#F0F0F0',
 
   // Text
-  textPrimary: '#FFFFFF',
-  textSecondary: '#A0A0A0',
-  textMuted: '#666666',
+  textPrimary: '#242428',
+  textSecondary: '#6D6D78',
+  textMuted: '#8E8E93',
+  textInverse: '#FFFFFF',
 
-  // Accent colors
-  accent: '#00F0FF',       // Cyan - primary accent
-  accentDim: '#00A0AA',
+  // Status colors
+  success: '#00C853',
+  warning: '#FFB800',
+  error: '#FF3B30',
 
-  // Performance indicators
-  sync: '#00FF88',         // Green - perfect sync
-  warning: '#FFB800',      // Amber - adjusting
-  alert: '#FF3366',        // Red - out of sync
-  energy: '#FF6B00',       // Orange - high energy
+  // Activity type colors
+  running: '#FC4C02',
+  walking: '#00C853',
+  cycling: '#2196F3',
+
+  // Music/Playlist colors
+  musicAccent: '#1DB954',  // Spotify-like green for music
 
   // Gradients
-  gradientStart: '#00F0FF',
-  gradientEnd: '#00FF88',
+  gradientStart: '#FC4C02',
+  gradientEnd: '#FF6B35',
 };
 
 export const typography = {
-  // Font families - Inter is loaded via expo-font
-  // Falls back to system fonts if not loaded
   fontFamily: {
     regular: 'Inter-Regular',
     medium: 'Inter-Medium',
@@ -43,7 +50,6 @@ export const typography = {
     bold: 'Inter-Bold',
     mono: 'SpaceMono-Regular',
   },
-  // System font fallbacks
   systemFontFamily: {
     regular: 'System',
     medium: 'System',
@@ -51,8 +57,6 @@ export const typography = {
     bold: 'System',
     mono: 'Courier',
   },
-
-  // Font sizes
   fontSize: {
     xs: 10,
     sm: 12,
@@ -63,10 +67,8 @@ export const typography = {
     '3xl': 32,
     '4xl': 40,
     '5xl': 48,
-    metric: 56,    // Large metric display
+    metric: 56,
   },
-
-  // Line heights
   lineHeight: {
     tight: 1.1,
     normal: 1.4,
@@ -97,22 +99,28 @@ export const borderRadius = {
 
 export const shadows = {
   card: {
-    shadowColor: '#00F0FF',
+    shadowColor: '#000000',
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
   },
-  glow: {
-    shadowColor: '#00F0FF',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 10,
+  cardHover: {
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  button: {
+    shadowColor: '#FC4C02',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 3,
   },
 };
 
-// Animation durations
 export const animation = {
   fast: 150,
   normal: 300,

@@ -1,104 +1,98 @@
-/**
- * StrideSync 2.1 - Type Definitions
- */
+// Activity from Garmin CSV
+export interface Activity {
+  id: string;
+  type: 'Running' | 'Treadmill Running';
+  date: Date;
+  title: string;
+  distance: number;       // km
+  duration: number;       // seconds
+  calories: number;
+  avgHR: number;
+  maxHR: number;
+  avgCadence: number;
+  maxCadence: number;
+  avgPace: string;        // "MM:SS"
+  bestPace: string;
+  totalAscent: number;
+  totalDescent: number;
+  steps: number;
+}
 
-// Runner Profile
-export interface RunnerProfile {
-  user: string;
-  avgCadence: number;      // Steps per minute
-  maxHR: number;           // Maximum heart rate
-  thresholdPace: string;   // Format: "M:SS/km"
+// Runner analysis computed from activities
+export interface RunnerAnalysis {
+  totalActivities: number;
+  totalDistance: number;
+  totalDuration: number;
+  avgDistance: number;
+  avgDuration: number;
+  avgPaceSeconds: number;  // seconds per km
+  avgPace: string;         // "MM:SS"
+  avgCadence: number;
+  avgHeartRate: number;
+  maxHeartRate: number;
   fitnessLevel: 'beginner' | 'intermediate' | 'advanced' | 'elite';
+  preferredCadence: number;
+  recentTrend: 'improving' | 'stable' | 'declining';
 }
 
-// Live Biometric Data
-export interface LiveBiometrics {
-  timestamp: number;
-  cadence: number;         // Current steps per minute
-  heartRate: number;       // Current heart rate
-  pace?: string;           // Current pace
-  distance?: number;       // Distance in meters
+// Music preferences
+export interface MusicPreferences {
+  genres: Genre[];
+  mood: Mood;
+  targetPace: string;       // "MM:SS"
+  targetBPM?: number;
+  playlistDuration: number; // minutes
 }
 
-// Data Point for Charts
-export interface DataPoint {
-  time: number;            // Seconds since start
-  cadence: number;         // SPM
-  musicBpm: number;        // Generated music BPM
-  heartRate: number;       // Current HR
-  syncScore: number;       // 0-100
-}
+export type Genre =
+  | 'electronic'
+  | 'rock'
+  | 'hip-hop'
+  | 'pop'
+  | 'ambient'
+  | 'classical'
+  | 'indie';
 
-// Performance Mode
-export type PerformanceMode = 'ENDURANCE' | 'INTERVAL';
+export type Mood =
+  | 'energetic'
+  | 'motivational'
+  | 'calm'
+  | 'intense'
+  | 'uplifting';
 
-// Coach Decision
-export interface CoachDecision {
-  mode: PerformanceMode;
-  reasoning: string;
-  bpmStart: number;
-  bpmPeak: number;
-  progressionCurve: 'linear' | 'exponential' | 'stepped';
-  researchCitation: string;
-  confidence: number;      // 0-100
-  timestamp: Date;
-}
-
-// Performance Constitution for Music
-export interface PerformanceConstitution {
-  bpmStart: number;
-  bpmPeak: number;
-  genre: string;
-  energyProfile: 'steady' | 'building' | 'peak_valley';
-  durationSeconds: number;
-  emotionalArc: string;
-  instrumentationHints: string[];
-}
-
-// MiniMax API Types
-export interface MiniMaxThinkingBlock {
-  type: 'thinking';
-  content: string;
-}
-
-export interface MiniMaxTextBlock {
-  type: 'text';
-  content: string;
-}
-
-export type MiniMaxContentBlock = MiniMaxThinkingBlock | MiniMaxTextBlock;
-
-export interface MiniMaxResponse {
+// Generated playlist
+export interface Playlist {
   id: string;
-  model: string;
-  content: MiniMaxContentBlock[];
-  usage: {
-    inputTokens: number;
-    outputTokens: number;
-  };
+  name: string;
+  createdAt: Date;
+  preferences: MusicPreferences;
+  tracks: Track[];
+  totalDuration: number;    // seconds
+  targetPace: string;
+  targetBPM: number;
+  basedOnActivities: number;
 }
 
-// Coach Log Entry
-export interface CoachLogEntry {
+export interface Track {
   id: string;
-  timestamp: Date;
-  category: 'analysis' | 'research' | 'decision' | 'optimization';
-  content: string;
+  title: string;
+  bpm: number;
+  duration: number;         // seconds
+  genre: Genre;
+  mood: Mood;
+  status: 'pending' | 'generating' | 'ready' | 'failed';
+  audioUrl?: string;
 }
 
-// Session State
-export interface SessionState {
-  isRunning: boolean;
-  elapsedSeconds: number;
-  sessionStartTime: number | null;
+// Onboarding state
+export interface OnboardingState {
+  hasCompletedOnboarding: boolean;
+  hasImportedData: boolean;
+  hasSetPreferences: boolean;
 }
 
-// Sync Status
-export type SyncStatus = 'perfect' | 'good' | 'adjusting' | 'outOfSync';
-
-export function getSyncStatus(score: number): SyncStatus {
-  if (score >= 90) return 'perfect';
-  if (score >= 70) return 'good';
-  if (score >= 50) return 'adjusting';
-  return 'outOfSync';
+// App state
+export interface AppState {
+  isLoading: boolean;
+  error: string | null;
 }
